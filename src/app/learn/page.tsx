@@ -1,157 +1,298 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useChatStream } from "@/hooks/use-chat-stream";
-import { ArrowLeft, ArrowUpRight, History, Plus } from "lucide-react";
+import { useVoiceInteraction } from "@/hooks/use-voice-interaction";
+import { ArrowLeft, ArrowUpRight, History, Plus, RotateCcw } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import { ChatInput } from "@/components/ui/chat-input";
+import { VoiceVisualizer } from "@/components/ui/voice-visualizer";
 import { SessionSidebar } from "@/components/ui/session-sidebar";
 import { SessionStore, StoredSession } from "@/lib/storage/session-store";
-import {
-  NeuralPulseIcon,
-  MemorySphereIcon,
-  QuantumCubeIcon,
-  NeuralNetworkIcon,
-} from "@/components/ui/genui-icons";
+import { getMasterySummary } from "@/lib/analytics/mastery-engine";
+import { VectorMatrixSymbol, SwarmConsensusSymbol } from "@/components/ui/custom-symbols";
 
-const SUGGESTED_PROMPTS = [
+type LearningDepth = "first-principles" | "builder" | "deep-internals";
+type OutputMode = "auto" | "diagram" | "code" | "quiz" | "recall" | "3d";
+type TrackCategory = "All" | "AI & Agents" | "Web & Runtimes" | "Distributed Systems" | "Databases";
+
+const DEPTH_OPTIONS: { id: LearningDepth; label: string; hint: string; modifier: string }[] = [
   {
-    tag: "Neural Pulse",
-    title: "JavaScript Event Loop",
-    desc: "Generate an interactive quiz on Microtasks vs Macrotasks execution order.",
-    icon: NeuralPulseIcon,
-    prompt: "Quiz me on JavaScript Event Loop and Promise execution order.",
+    id: "first-principles",
+    label: "First Principles",
+    hint: "Intuitive mental models & step-by-step foundations",
+    modifier:
+      "Learner Depth: First Principles. Prioritize clear mental models, concrete analogies, and build intuition before jargon.",
   },
   {
-    tag: "Memory Sphere",
-    title: "React Server Components",
-    desc: "Generate a 3D flashcard study deck for Next.js 15 RSC & Database architecture.",
-    icon: MemorySphereIcon,
-    prompt: "Create flashcards for core React Server Components and Database concepts.",
+    id: "builder",
+    label: "Builder",
+    hint: "Practical implementation patterns & working code",
+    modifier:
+      "Learner Depth: Practical Builder. Focus on how engineers apply this in real codebases, APIs, and common implementation pitfalls.",
   },
   {
-    tag: "Quantum Cube",
-    title: "JavaScript Closures",
-    desc: "Generate a live runnable code playground to test lexical scope persistence.",
-    icon: QuantumCubeIcon,
-    prompt: "Give me an interactive code sandbox to test JavaScript closures.",
-  },
-  {
-    tag: "Neural Network Graph",
-    title: "Generative UI Pipeline",
-    desc: "Generate a visual multi-step architecture flowchart for the streaming pipeline.",
-    icon: NeuralNetworkIcon,
-    prompt: "Show me the visual system diagram for the Generative UI streaming pipeline.",
+    id: "deep-internals",
+    label: "Deep Internals",
+    hint: "Memory layout, latency, concurrency & failure modes",
+    modifier:
+      "Learner Depth: Deep Internals. Focus on runtime mechanics, memory/CPU overhead, concurrency bottlenecks, and edge-case failure modes.",
   },
 ];
 
-export default function LearnPage() {
+const OUTPUT_MODES: { id: OutputMode; label: string; instruction: string }[] = [
+  { id: "auto", label: "Adaptive", instruction: "" },
+  {
+    id: "diagram",
+    label: "Flow Map",
+    instruction: "Include an interactive concept-diagram payload showing the step-by-step execution stages.",
+  },
+  {
+    id: "code",
+    label: "Code Lab",
+    instruction: "Include a runnable code-sandbox payload (prefer javascript, typescript, redis, or python) with hands-on code.",
+  },
+  {
+    id: "quiz",
+    label: "Quiz",
+    instruction: "Provide a 3-question progressive quiz payload (levels 1, 2, 3) to test understanding.",
+  },
+  {
+    id: "recall",
+    label: "Recall Deck",
+    instruction: "Generate a 3-card spaced-repetition payload tailored to this exact topic with hints and clozeTokens.",
+  },
+  {
+    id: "3d",
+    label: "3D Model",
+    instruction: "Explain this as a spatial architecture suitable for a 3D interactive model.",
+  },
+];
+
+const LEARNING_TRACKS: {
+  title: string;
+  desc: string;
+  prompt: string;
+  tag: Exclude<TrackCategory, "All">;
+}[] = [
+  {
+    title: "Agentic RAG & Tool-Use Loops",
+    desc: "How modern AI agents combine vector retrieval, tool execution, and context pruning.",
+    prompt: "Teach me Agentic RAG and tool-calling loops with a step-by-step concept-diagram.",
+    tag: "AI & Agents",
+  },
+  {
+    title: "Context Engineering & LLM Evals",
+    desc: "Design deterministic guardrails, structured outputs, and automated eval harnesses.",
+    prompt: "Explain Context Engineering and LLM evaluation pipelines with practical tradeoffs and a quiz.",
+    tag: "AI & Agents",
+  },
+  {
+    title: "JavaScript Event Loop & Microtasks",
+    desc: "Trace the call stack, Promise microtasks, timers, and browser frame commits in order.",
+    prompt: "Teach the JavaScript event loop with a runnable JavaScript code-sandbox predicting log order.",
+    tag: "Web & Runtimes",
+  },
+  {
+    title: "React 19 Fiber & Server Actions",
+    desc: "Follow state updates through concurrent transition lanes, reconciliation, and DOM commit.",
+    prompt: "Explain React 19 concurrent rendering, Fiber lanes, and Server Actions with a concept-diagram.",
+    tag: "Web & Runtimes",
+  },
+  {
+    title: "Rate Limiters Under Burst Traffic",
+    desc: "Compare token bucket vs sliding-window algorithms and build a working JS implementation.",
+    prompt: "Compare token bucket and sliding-window rate limiters with a runnable JavaScript code-sandbox.",
+    tag: "Distributed Systems",
+  },
+  {
+    title: "Raft Consensus & Split-Brain Recovery",
+    desc: "Understand leader elections, term numbers, log replication, and network partitions.",
+    prompt: "Teach Raft consensus, leader election, and log replication with a 3-question progressive quiz.",
+    tag: "Distributed Systems",
+  },
+  {
+    title: "Redis Internals & Live CLI Lab",
+    desc: "Explore SDS strings, listpacks, ZSets, and TTL eviction directly in an interactive Redis CLI.",
+    prompt: "Teach Redis data structures and memory encodings with an interactive redis code-sandbox.",
+    tag: "Databases",
+  },
+  {
+    title: "PostgreSQL B-Tree Indexes & WAL",
+    desc: "See how page lookups, write-ahead logs, and checkpoints keep transactions fast and durable.",
+    prompt: "Explain PostgreSQL B-Tree indexes and Write-Ahead Logging with a 3-card spaced-repetition recall deck.",
+    tag: "Databases",
+  },
+];
+
+const CATEGORIES: TrackCategory[] = [
+  "All",
+  "AI & Agents",
+  "Web & Runtimes",
+  "Distributed Systems",
+  "Databases",
+];
+
+function LearnWorkspace() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q");
+
+  const [activeSessionId, setActiveSessionId] = useState<string>("");
   const [sessions, setSessions] = useState<StoredSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [depth, setDepth] = useState<LearningDepth>("builder");
+  const [outputMode, setOutputMode] = useState<OutputMode>("auto");
+  const [selectedCategory, setSelectedCategory] = useState<TrackCategory>("All");
+  const [dueCount, setDueCount] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const handledQueryRef = useRef<string | null>(null);
 
   const {
     messages,
-    setMessages,
     input,
     handleInputChange,
     handleSubmit,
     isLoading,
     stop,
     append,
+    setMessages,
   } = useChatStream({
     api: "/api/chat",
-    initialMessages: [
-      {
-        id: "welcome-msg",
-        role: "assistant",
-        content: `Welcome to the **Mayuron Studio**.\n\nThis is an intelligent, generative learning environment with **persistent session memory**. Rather than plain text responses, the system generates **live interactive quizzes, flashcards, runnable code sandboxes, and visual flowcharts** directly in your session.\n\nChoose an exploration below or type any question to begin.`,
-      },
-    ],
   });
 
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const voice = useVoiceInteraction();
 
-  // Initialize Session Store on client mount
+  const buildDifficultyModifier = (modeOverride?: OutputMode) => {
+    const depthCfg = DEPTH_OPTIONS.find((d) => d.id === depth);
+    const modeCfg = OUTPUT_MODES.find((m) => m.id === (modeOverride ?? outputMode));
+    return [depthCfg?.modifier, modeCfg?.instruction].filter(Boolean).join("\n");
+  };
+
+  // Sync due recall count
   useEffect(() => {
-    const loadedSessions = SessionStore.getSessions();
-    setSessions(loadedSessions);
-
-    const savedActiveId = SessionStore.getActiveSessionId();
-    if (savedActiveId) {
-      const active = SessionStore.getSession(savedActiveId);
-      if (active && active.messages.length > 0) {
-        setActiveSessionId(active.id);
-        setMessages(active.messages);
-      } else {
-        const initial = SessionStore.createSession();
-        setActiveSessionId(initial.id);
-        setSessions(SessionStore.getSessions());
-      }
-    } else {
-      const initial = SessionStore.createSession();
-      setActiveSessionId(initial.id);
-      setSessions(SessionStore.getSessions());
-    }
+    const syncStats = () => setDueCount(getMasterySummary().dueCardsCount);
+    syncStats();
+    window.addEventListener("mayuron:progress-updated", syncStats);
+    return () => window.removeEventListener("mayuron:progress-updated", syncStats);
   }, []);
 
-  // Auto-save session state on new message turn
+  // Load Sessions + Handle ?q= Deep Link
   useEffect(() => {
-    if (activeSessionId && messages.length > 0) {
-      SessionStore.saveSessionMessages(activeSessionId, messages);
-      setSessions(SessionStore.getSessions());
-    }
-  }, [messages, activeSessionId]);
+    let cancelled = false;
+    async function loadSessions() {
+      const list = await SessionStore.getSessions();
+      if (cancelled) return;
 
-  // Auto-scroll to bottom as new tokens arrive
+      if (initialQuery && handledQueryRef.current !== initialQuery) {
+        handledQueryRef.current = initialQuery;
+        const fresh = await SessionStore.createSession(initialQuery.slice(0, 56), "Deep Dive");
+        if (cancelled) return;
+        setSessions([fresh, ...list]);
+        setActiveSessionId(fresh.id);
+        setMessages([]);
+        append({ role: "user", content: initialQuery }, { difficultyModifier: buildDifficultyModifier() });
+        return;
+      }
+
+      if (list.length > 0) {
+        setSessions(list);
+        setActiveSessionId(list[0].id);
+        setMessages(list[0].messages);
+        return;
+      }
+
+      const newSession = await SessionStore.createSession();
+      if (cancelled) return;
+      setSessions([newSession]);
+      setActiveSessionId(newSession.id);
+      setMessages([]);
+    }
+
+    void loadSessions();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
+
+  // Save session state on message update (after stream completes)
   useEffect(() => {
-    if (scrollRef.current) {
+    if (messages.length === 0 || !activeSessionId || isLoading) return;
+    const firstQuestion = messages.find((message) => message.role === "user")?.content;
+    const title = firstQuestion
+      ? `${firstQuestion.slice(0, 56)}${firstQuestion.length > 56 ? "…" : ""}`
+      : "New session";
+    const timeout = window.setTimeout(async () => {
+      await SessionStore.saveSessionMessages(activeSessionId, messages, title);
+      setSessions(await SessionStore.getSessions());
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [messages, activeSessionId, isLoading]);
+
+  // Auto-scroll chat on message updates
+  useEffect(() => {
+    if (scrollRef.current && messages.length > 0) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isLoading]);
 
-  const handlePromptClick = (promptText: string) => {
-    append({
-      role: "user",
-      content: promptText,
-    });
+  const handleNewSession = async () => {
+    const newSession = await SessionStore.createSession();
+    setActiveSessionId(newSession.id);
+    setMessages([]);
+    setSessions((current) => [newSession, ...current]);
   };
 
   const handleSelectSession = (id: string) => {
-    const target = SessionStore.getSession(id);
-    if (target) {
-      setActiveSessionId(target.id);
-      SessionStore.setActiveSessionId(target.id);
-      setMessages(target.messages);
+    const s = sessions.find((session) => session.id === id);
+    if (s) {
+      setActiveSessionId(s.id);
+      setMessages(s.messages);
     }
   };
 
-  const handleNewSession = () => {
-    const fresh = SessionStore.createSession();
-    setActiveSessionId(fresh.id);
-    setSessions(SessionStore.getSessions());
-    setMessages(fresh.messages);
-  };
-
-  const handleDeleteSession = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const updated = SessionStore.deleteSession(id);
+  const handleDeleteSession = async (id: string) => {
+    await SessionStore.deleteSession(id);
+    const updated = sessions.filter((session) => session.id !== id);
     setSessions(updated);
     if (activeSessionId === id) {
       if (updated.length > 0) {
         handleSelectSession(updated[0].id);
       } else {
-        handleNewSession();
+        await handleNewSession();
       }
     }
   };
 
+  const handleAdaptiveSubmit = (e?: React.FormEvent<HTMLFormElement>) => {
+    if (e) e.preventDefault();
+    if (!input.trim()) return;
+    const modifier = buildDifficultyModifier();
+    handleSubmit(e, { difficultyModifier: modifier });
+  };
+
+  const handlePromptClick = (promptText: string) => {
+    append({ role: "user", content: promptText }, { difficultyModifier: buildDifficultyModifier() });
+  };
+
+  const hasMessages = messages.length > 0;
+  const visibleTracks =
+    selectedCategory === "All"
+      ? LEARNING_TRACKS
+      : LEARNING_TRACKS.filter((t) => t.tag === selectedCategory);
+
+  const lastUserPrompt = [...messages].reverse().find((m) => m.role === "user")?.content;
+
   return (
-    <div className="flex h-screen w-full flex-col bg-[#000000] text-white selection:bg-white selection:text-black">
-      {/* ─── Collapsible Session History Drawer ─────────────────────── */}
+    <div
+      className={`w-full bg-[#000000] text-white selection:bg-white selection:text-black ${
+        hasMessages ? "flex h-screen flex-col overflow-hidden" : "min-h-screen"
+      }`}
+    >
       <SessionSidebar
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
@@ -162,142 +303,349 @@ export default function LearnPage() {
         onDeleteSession={handleDeleteSession}
       />
 
-      {/* ─── Top Navigation Bar with History Trigger ────────────────── */}
-      <header className="mx-auto flex h-18 w-full max-w-7xl shrink-0 items-center justify-between px-6 py-5 lg:px-12 bg-[#000000]/80 backdrop-blur-2xl z-20">
-        <div className="flex items-center gap-5">
+      <VoiceVisualizer
+        isListening={voice.isListening}
+        isSpeaking={voice.isSpeaking}
+        frequencies={voice.audioFrequencies}
+        transcript={voice.transcript}
+        interimTranscript={voice.interimTranscript}
+        onStop={() => {
+          voice.stopListening();
+          voice.stopSpeaking();
+        }}
+        onSend={(spokenText: string) => {
+          voice.stopListening();
+          append({ role: "user", content: spokenText }, { difficultyModifier: buildDifficultyModifier() });
+        }}
+      />
+
+      {/* ─── Top Navigation Bar ──────────────────────────────────────── */}
+      <header className="sticky top-0 mx-auto flex h-16 w-full max-w-7xl shrink-0 items-center justify-between px-6 lg:px-12 bg-[#000000]/80 backdrop-blur-2xl z-50 border-b border-white/[0.06]">
+        <div className="flex items-center gap-6">
           <BrandLogo size="md" />
 
           <span className="text-white/10 hidden sm:inline">•</span>
 
-          {/* Session History Drawer Toggle */}
           <button
             onClick={() => setIsSidebarOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3.5 py-1.5 font-mono text-[11px] font-medium text-zinc-300 transition-all hover:bg-white/[0.1] hover:text-white border border-white/[0.04]"
-            title="Open Session Memory & History"
+            className="flex items-center gap-1.5 font-ndot text-[13px] text-zinc-400 hover:text-white transition-colors"
+            title="Open Session History"
           >
-            <History className="size-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">Memory & Sessions</span>
-            <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[9px] text-zinc-400">
-              {sessions.length}
-            </span>
+            <History className="size-3.5 text-zinc-400" />
+            <span className="hidden sm:inline">History</span>
+            <span className="font-mono text-[11px] text-zinc-500">({sessions.length})</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-3.5">
-          {/* New Session Quick Trigger */}
+        <div className="flex items-center gap-5">
+          <Link
+            href="/visualize"
+            className="hidden md:flex items-center gap-1.5 font-ndot text-[13px] text-zinc-400 hover:text-white transition-colors"
+          >
+            <span>3D Lab</span>
+          </Link>
+
+          <Link
+            href="/analytics"
+            className="flex items-center gap-1.5 font-ndot text-[13px] text-zinc-400 hover:text-white transition-colors"
+            title="Learning progress & spaced repetition"
+          >
+            <VectorMatrixSymbol className="size-3.5" />
+            <span className="hidden sm:inline">Progress</span>
+            {dueCount > 0 && (
+              <span className="font-mono text-[10px] font-bold text-[#49F112]">
+                ({dueCount} due)
+              </span>
+            )}
+          </Link>
+
+          <Link
+            href="/swarm"
+            className="flex items-center gap-1.5 font-ndot text-[13px] text-zinc-400 hover:text-white transition-colors"
+            title="Architecture & trade-offs review"
+          >
+            <SwarmConsensusSymbol className="size-3.5" />
+            <span className="hidden sm:inline">Review</span>
+          </Link>
+
           <button
             onClick={handleNewSession}
-            className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 font-sans text-[11px] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white transition-all"
-            title="Create New Exploration"
+            className="flex items-center gap-1 font-ndot text-[13px] font-bold text-white hover:text-zinc-300 transition-colors"
+            title="Start New Session"
           >
             <Plus className="size-3.5" />
-            <span>New</span>
+            <span className="hidden sm:inline">New</span>
           </button>
 
-          {/* Upgraded 11px Status Badge */}
-          <div className="genui-badge text-zinc-200 flex items-center gap-2">
-            <span
-              className={`size-2 rounded-full ${
-                isLoading ? "bg-cyan-400 animate-ping" : "bg-emerald-400 animate-pulse"
-              }`}
-            />
-            <span>{isLoading ? "● SYNTHESIZING" : "● LIVE"}</span>
-          </div>
+          {isLoading && (
+            <div className="flex items-center gap-1.5 font-mono text-white text-[10px] uppercase tracking-wider">
+              <span className="nothing-dot-red" />
+              <span>Writing</span>
+            </div>
+          )}
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-400 transition-colors hover:text-white"
+            className="inline-flex items-center gap-1 text-[13px] font-ndot text-zinc-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="size-3.5" />
-            <span className="hidden sm:inline">Exit to home</span>
+            <span className="hidden sm:inline">Home</span>
           </Link>
         </div>
       </header>
 
-      {/* ─── Main Viewport with Whitespace ─────────────────────────── */}
-      <main
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto px-4 py-16 sm:px-8 max-w-4xl mx-auto w-full space-y-6"
-      >
-        {messages.map((msg, index) => {
-          const isLastMessage = index === messages.length - 1;
-          return (
-            <ChatBubble
-              key={msg.id}
-              message={msg}
-              isStreaming={isLastMessage && isLoading}
-            />
-          );
-        })}
+      {/* ─── Initial Learning Workspace ──────────────────────────────── */}
+      {!hasMessages && (
+        <main className="mx-auto w-full max-w-4xl space-y-10 px-4 py-12 sm:px-8 sm:py-16">
+          <div className="max-w-2xl">
+            <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-[#49F112]">
+              Cognitive Learning Studio
+            </p>
+            <h1 className="font-bricolage text-4xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
+              Master modern tech by working with it.
+            </h1>
+            <p className="mt-4 font-bricolage text-[17px] leading-relaxed text-zinc-400">
+              Choose how deep you want to go, pick an interactive format—or just ask. Mayuron adapts into live code labs, flow maps, 3D models, and spaced recall.
+            </p>
+          </div>
 
-        {/* ─── Explore Bento Cards (28px Radius + Soft Glass) ──────── */}
-        {messages.length <= 1 && (
-          <div className="pt-8 animate-in fade-in duration-500">
-            <div className="flex items-center justify-between pb-4 mb-6 text-zinc-400">
-              <h3 className="font-heading text-[20px] font-semibold text-white tracking-tight">
-                Explore
-              </h3>
-              <span className="font-mono text-[12px] font-medium text-zinc-500">
-                Interactive GenUI Units
-              </span>
+          {/* Due Recall Alert Strip (when cards are waiting) */}
+          {dueCount > 0 && (
+            <div className="py-3 border-y border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="nothing-dot-red" />
+                <span className="font-bricolage text-[15px] text-zinc-200">
+                  You have <strong className="text-white">{dueCount} concept{dueCount > 1 ? "s" : ""}</strong> due for SM-2 active recall today.
+                </span>
+              </div>
+              <Link
+                href="/analytics"
+                className="inline-flex items-center gap-1.5 font-mono text-[12px] font-bold text-[#49F112] hover:text-white transition-colors"
+              >
+                <RotateCcw className="size-3.5" />
+                <span>Review Due Cards →</span>
+              </Link>
+            </div>
+          )}
+
+          {/* Primary Composer with Depth & Output Mode Controls */}
+          <div className="space-y-4 pt-2">
+            {/* Depth & Output Mode Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 mr-1">
+                  Depth:
+                </span>
+                {DEPTH_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDepth(opt.id)}
+                    title={opt.hint}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-all border ${
+                      depth === opt.id
+                        ? "border-white bg-white text-black font-bold"
+                        : "border-white/10 text-zinc-400 hover:text-white hover:border-white/30"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 mr-1">
+                  Format:
+                </span>
+                {OUTPUT_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setOutputMode(m.id)}
+                    className={`rounded-full px-2.5 py-1 font-mono text-[11px] transition-all border ${
+                      outputMode === m.id
+                        ? "border-[#49F112]/60 bg-[#49F112]/10 text-[#49F112] font-bold"
+                        : "border-white/10 text-zinc-500 hover:text-white"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 24px Gap Bento Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {SUGGESTED_PROMPTS.map((item, i) => {
-                const IconComponent = item.icon;
-                return (
-                  <motion.button
-                    key={i}
-                    onClick={() => handlePromptClick(item.prompt)}
-                    whileHover={{ y: -6, scale: 1.02 }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
-                    className="group relative rounded-[28px] bg-white/[0.035] p-6 text-left shadow-[0_10px_40px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.06)] backdrop-blur-xl transition-all hover:bg-white/[0.06] active:scale-[0.99] flex flex-col justify-between min-h-[190px] border border-white/[0.03]"
+            <ChatInput
+              input={input}
+              handleInputChange={handleInputChange}
+              handleSubmit={handleAdaptiveSubmit}
+              isLoading={isLoading}
+              stop={stop}
+              placeholder="Ask anything (e.g. 'How does KV caching speed up LLM inference?' or 'Quiz me on Docker')..."
+              onVoiceToggle={voice.toggleListening}
+              isListening={voice.isListening}
+            />
+          </div>
+
+          {/* Curated Modern Tech Learning Tracks */}
+          <div className="pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-2 border-b border-white/[0.08]">
+              <h2 className="font-bricolage text-[19px] font-bold text-white">
+                Modern Tech Learning Tracks
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`font-mono text-[11px] px-2.5 py-1 transition-colors border-b ${
+                      selectedCategory === cat
+                        ? "text-white font-bold border-white"
+                        : "text-zinc-500 hover:text-zinc-200 border-transparent"
+                    }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <IconComponent className="size-7" />
-                          <span className="font-mono text-[12px] font-medium text-zinc-400">
-                            {item.tag}
-                          </span>
-                        </div>
-                        <ArrowUpRight className="size-4 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
-                      </div>
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                      <h4 className="font-heading text-[20px] font-semibold text-white tracking-tight group-hover:text-zinc-100">
-                        {item.title}
-                      </h4>
-                      <p className="mt-2 text-[15px] font-normal leading-relaxed text-zinc-400">
-                        {item.desc}
-                      </p>
+            <div className="divide-y divide-white/[0.07]">
+              {visibleTracks.map((item, i) => (
+                <motion.button
+                  key={item.title}
+                  onClick={() => handlePromptClick(item.prompt)}
+                  whileHover={{ x: 4 }}
+                  transition={{ duration: 0.15, ease: "easeOut" }}
+                  className="group w-full py-5 text-left transition-colors hover:bg-white/[0.02] flex items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 max-w-2xl">
+                    <div className="flex items-center gap-2.5">
+                      <span className="nothing-dot-red" />
+                      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-zinc-500">
+                        0{i + 1} {"//"} {item.tag}
+                      </span>
                     </div>
 
-                    <div className="mt-6 pt-3 flex items-center gap-1.5 font-mono text-[12px] font-medium text-zinc-400 group-hover:text-white transition-colors">
-                      <span>Launch Interface</span>
-                      <span className="text-zinc-500">→</span>
-                    </div>
-                  </motion.button>
-                );
-              })}
+                    <h4 className="font-bricolage text-[18px] sm:text-[19px] font-bold text-white group-hover:text-zinc-200">
+                      {item.title}
+                    </h4>
+                    <p className="font-bricolage text-[15px] font-normal leading-relaxed text-zinc-400">
+                      {item.desc}
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 flex items-center gap-2 font-mono text-[11px] text-zinc-500 group-hover:text-white transition-colors">
+                    <span className="hidden sm:inline">Launch</span>
+                    <ArrowUpRight className="size-4 text-zinc-500 group-hover:text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
+                </motion.button>
+              ))}
             </div>
           </div>
-        )}
-      </main>
+        </main>
+      )}
 
-      {/* ─── Bottom Command Center ─────────────────────────────────── */}
-      <footer className="shrink-0 bg-[#000000]/90 px-4 py-6 sm:px-8 backdrop-blur-2xl">
-        <div className="max-w-4xl mx-auto w-full">
-          <ChatInput
-            input={input}
-            handleInputChange={handleInputChange}
-            handleSubmit={handleSubmit}
-            isLoading={isLoading}
-            stop={stop}
-            placeholder="⌘ Ask • Generate • Simulate • Learn • Visualize"
-          />
-        </div>
-      </footer>
+      {/* ─── Active Chat Stream ──────────────────────────────────────── */}
+      {hasMessages && (
+        <>
+          <main
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto px-4 py-8 sm:px-8 max-w-4xl mx-auto w-full space-y-6"
+          >
+            {messages.map((msg, index) => {
+              const isLastMessage = index === messages.length - 1;
+              const prevUser = [...messages.slice(0, index)]
+                .reverse()
+                .find((m) => m.role === "user");
+
+              return (
+                <ChatBubble
+                  key={msg.id}
+                  message={msg}
+                  isStreaming={isLastMessage && isLoading}
+                  onSpeak={voice.speakText}
+                  isSpeaking={voice.isSpeaking}
+                  topicHint={prevUser?.content || lastUserPrompt}
+                  onPivotPrompt={(pivotPrompt) =>
+                    append(
+                      { role: "user", content: pivotPrompt },
+                      { difficultyModifier: buildDifficultyModifier() }
+                    )
+                  }
+                />
+              );
+            })}
+          </main>
+
+          <footer className="shrink-0 bg-[#000000]/90 px-4 py-4 sm:px-8 backdrop-blur-2xl border-t border-white/[0.06]">
+            <div className="max-w-4xl mx-auto w-full space-y-2.5">
+              {/* Compact Depth & Format Ribbon above active footer input */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  {DEPTH_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDepth(opt.id)}
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] transition-colors ${
+                        depth === opt.id
+                          ? "bg-white text-black font-bold"
+                          : "text-zinc-500 hover:text-white"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {OUTPUT_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setOutputMode(m.id)}
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors ${
+                        outputMode === m.id
+                          ? "text-[#49F112] border border-[#49F112]/40 font-bold"
+                          : "text-zinc-500 hover:text-white"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ChatInput
+                input={input}
+                handleInputChange={handleInputChange}
+                handleSubmit={handleAdaptiveSubmit}
+                isLoading={isLoading}
+                stop={stop}
+                placeholder="Ask a follow-up, switch format above, or click a Next Step..."
+                onVoiceToggle={voice.toggleListening}
+                isListening={voice.isListening}
+              />
+            </div>
+          </footer>
+        </>
+      )}
     </div>
+  );
+}
+
+export default function LearnPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#000000] text-white grid place-items-center font-mono text-xs text-zinc-500">
+          Initializing Cognitive Studio...
+        </div>
+      }
+    >
+      <LearnWorkspace />
+    </Suspense>
   );
 }

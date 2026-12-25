@@ -7,6 +7,10 @@ import { FlashcardWidget, FlashcardWidgetProps } from "./flashcard-widget";
 import { CodeSandboxWidget, CodeSandboxProps } from "./code-sandbox-widget";
 import { ConceptDiagramWidget, ConceptDiagramProps } from "./concept-diagram-widget";
 import { ChallengeWidget, ChallengeWidgetProps } from "./challenge-widget";
+import { SpacedRepetitionWidget, SpacedRepetitionWidgetProps } from "./spaced-repetition-widget";
+import { ThreeSystemWidget, ThreeSystemWidgetProps } from "./three-system-widget";
+import { AnalyticsWidget, AnalyticsWidgetProps } from "./analytics-widget";
+import { SwarmDeliberationWidget, SwarmDeliberationWidgetProps } from "./swarm-deliberation-widget";
 import { AlertTriangle } from "lucide-react";
 
 export interface GenerativePayload {
@@ -34,8 +38,29 @@ export function GenerativeComponentRegistry({
       case "concept-diagram":
         return <ConceptDiagramWidget {...(props as ConceptDiagramProps)} />;
 
+      case "3d-system":
+      case "3d-diagram":
+      case "3d-canvas":
+      case "three-system":
+        return <ThreeSystemWidget {...(props as ThreeSystemWidgetProps)} />;
+
+      case "analytics":
+      case "mastery-report":
+      case "progress":
+        return <AnalyticsWidget {...(props as AnalyticsWidgetProps)} />;
+
+      case "swarm":
+      case "swarm-deliberation":
+      case "multi-agent":
+        return <SwarmDeliberationWidget {...(props as SwarmDeliberationWidgetProps)} />;
+
       case "challenge":
         return <ChallengeWidget {...(props as ChallengeWidgetProps)} />;
+
+      case "spaced-repetition":
+      case "memory-deck":
+      case "review":
+        return <SpacedRepetitionWidget {...(props as SpacedRepetitionWidgetProps)} />;
 
       default:
         return (

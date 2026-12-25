@@ -2,20 +2,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-/**
- * ==============================================================================
- * 🧠 Database Connection Initializer (Supabase + PostgreSQL)
- * ==============================================================================
- *
- * ZERO-CRASH ARCHITECTURE:
- * Reads DATABASE_URL or NEXT_PUBLIC_SUPABASE_URL. If connection string is missing
- * or placeholder, `db` safely exposes null and queries route to the local session engine.
- */
-
 const connectionString =
   process.env.DATABASE_URL ||
   process.env.POSTGRES_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "";
 
 const isConfigured =

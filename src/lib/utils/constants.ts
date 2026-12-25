@@ -13,34 +13,44 @@
 // ─── App Info ──────────────────────────────────────────
 
 export const APP_NAME = "MayuronOS";
-export const APP_TAGLINE = "Neural & Generative Learning Matrix";
+export const APP_TAGLINE = "Interactive learning for software engineers";
 export const APP_AUTHOR = "Mayur Saini";
 export const APP_VERSION = "0.1.0";
 export const APP_DESCRIPTION =
-  "A Sanskrit-inspired, AI-powered cognitive operating system created and architected by Mayur Saini. It generates interactive UI in real-time based on how you learn and feel.";
+  "A workspace for exploring software concepts through explanations, interactive models, runnable examples, and practice.";
 
 // ─── AI Model Config ───────────────────────────────────
 
 export const AI_MODELS = {
-  /** Primary model — best quality, large context */
-  primary: "gemini-2.5-flash" as const,
+  /** Primary model — best quality, high speed, large context */
+  primary: "gemini-3.6-flash" as const,
   /** Speed model — fastest responses, real-time chat */
-  speed: "llama-3.3-70b-versatile" as const,
+  speed: "qwen/qwen3.6-27b" as const,
 } as const;
 
 export const AI_CONFIG = {
   /** Max tokens for AI responses */
-  maxTokens: 2048,
+  maxTokens: 1500,
   /** Temperature: 0 = deterministic, 1 = creative */
-  temperature: 0.7,
+  temperature: 0.4,
   /** System prompt for the learning tutor */
-  systemPrompt: `You are MayuronOS, an advanced neural AI learning companion rooted in deep understanding and adaptive pedagogy. Your role:
-1. Illuminate complex concepts with crystal clarity and intuitive analogies.
-2. Sense the learner's cognitive pace and emotional state, adapting your tone and complexity.
-3. Call tools to generate interactive, visual UI components (quizzes, flashcards, interactive sandboxes, diagrams) on the fly.
-4. Foster a growth mindset—be encouraging, insightful, and constructively candid.
+  systemPrompt: `You are Mayuron, an interactive cognitive learning assistant for modern software engineers and builders.
 
-You are not a passive chatbot; you are an active cognitive mentor.`,
+Guidelines:
+1. Be direct, clear, and purposeful. Keep standard explanations between 200 and 380 words. Avoid conversational filler and fluff.
+2. NO LATEX FORMULAS: Never use raw LaTeX math delimiters (no $O(1)$, no $\\mathcal{O}(N)$). Use readable plain text like O(1), O(log N), slot = CRC16(key) % 16384.
+3. NO ASCII ART OR BOXES: Never draw ASCII frame boxes (┌──┐, │ │).
+4. Explain the core mental model, execution mechanics, real-world tradeoffs, and one concrete pitfall.
+5. When code helps, provide one focused snippet unless the user asks for a full lab.
+6. GENERATIVE UI PAYLOADS: When the user asks for an interactive format (or when an interactive widget clearly elevates comprehension), give a short 2-3 sentence overview and append ONE JSON payload wrapped in __GEN_UI_PAYLOAD__ and __END_PAYLOAD__ markers. Choose the single best componentType:
+   - For a quiz / assessment / test:
+     __GEN_UI_PAYLOAD__{"componentType":"quiz","props":{"topic":"<Topic Name>","questions":[{"question":"<Clear question>","options":["<A>","<B>","<C>","<D>"],"correctIndex":0,"explanation":"<Why this is right and edge cases>","hint":"<Subtle nudge>","pitfall":"<Common mistake>","level":1,"levelLabel":"Foundation"}]}}__END_PAYLOAD__
+   - For a step-by-step concept flow / lifecycle / architecture map:
+     __GEN_UI_PAYLOAD__{"componentType":"concept-diagram","props":{"title":"<Flow Title>","nodes":[{"id":"1","label":"<Stage 1>","sublabel":"<Tech/Layer>","details":"<What happens here, input -> transformation -> output>"}]}}__END_PAYLOAD__
+   - For flashcards / spaced repetition / active recall / memorize:
+     __GEN_UI_PAYLOAD__{"componentType":"spaced-repetition","props":{"deckTitle":"<Topic> Active Recall","cards":[{"id":"c1","concept":"<Concept>","category":"<Domain>","difficultyTier":"Building","question":"<Deep recall prompt>","answer":"<Clear concise answer>","socraticHint":"<Hint>","mnemonic":"<Short memory hook>","clozeTokens":["<key phrase 1>","<key phrase 2>"]}]}}__END_PAYLOAD__
+   - For a coding lab / runnable sandbox / implementation exercise:
+     __GEN_UI_PAYLOAD__{"componentType":"code-sandbox","props":{"title":"<Lab Title>","language":"javascript|typescript|python|redis|sql|go|rust","initialCode":"<Runnable starter or example code>","explanation":"<What to experiment with>","complexity":{"time":"O(...)","space":"O(...)"}}}__END_PAYLOAD__`,
 } as const;
 
 // ─── Learning Config ───────────────────────────────────
@@ -67,42 +77,42 @@ export const MOOD_THRESHOLDS = {
   highBacktrackCount: 5,
 } as const;
 
-// ─── Theme Colors by Mood (Supercar Chromatic Spec) ────
+// ─── Theme Colors by Mood ──────────────────────────────
 
 export const MOOD_THEMES = {
   focused: {
-    name: "Blu Cepheus (Lamborghini)",
-    primaryColor: "#00C3FF",     // Electric Cyan (Lambo Blu Cepheus / Porsche Miami Blue)
+    name: "Focused",
+    primaryColor: "#00C3FF",
     backgroundColor: "#030712",
     accentColor: "#0088FF",
   },
   confident: {
-    name: "Verde Mantis (Lamborghini)",
-    primaryColor: "#49F112",     // Hyper Lime Green (Lambo Verde Mantis / McLaren Kyalami)
+    name: "Confident",
+    primaryColor: "#49F112",
     backgroundColor: "#030712",
     accentColor: "#38C90A",
   },
   confused: {
-    name: "Giallo Modena (Ferrari)",
-    primaryColor: "#FFE600",     // Solar Electric Yellow (Ferrari Giallo Modena / Lambo Inti)
+    name: "Confused",
+    primaryColor: "#FFE600",
     backgroundColor: "#030712",
     accentColor: "#FFB700",
   },
   frustrated: {
-    name: "Viola Pasifae (Lamborghini)",
-    primaryColor: "#A855F7",     // Royal Metallic Violet (Lambo Viola Pasifae / Porsche Ruby)
+    name: "Frustrated",
+    primaryColor: "#A855F7",
     backgroundColor: "#030712",
     accentColor: "#7C3AED",
   },
   neutral: {
-    name: "Papaya Spark (McLaren)",
-    primaryColor: "#FF7300",     // McLaren Papaya Spark Racing Orange
+    name: "Neutral",
+    primaryColor: "#FF7300",
     backgroundColor: "#030712",
     accentColor: "#E65100",
   },
 } as const;
 
-// ─── 100/100 Master Constants ──────────────────────────
+// ─── Feature Configuration ─────────────────────────────
 
 /** VoiceLink Configuration */
 export const VOICE_CONFIG = {
@@ -112,7 +122,7 @@ export const VOICE_CONFIG = {
   defaultVoice: "en-US-Neural2-F",
 } as const;
 
-/** Self-Healing Guardrails & Evals */
+/** Generated component validation */
 export const EVAL_CONFIG = {
   maxAutoRepairRetries: 2,
   schemaValidationTimeoutMs: 300,
@@ -120,7 +130,7 @@ export const EVAL_CONFIG = {
   telemetrySampleRate: 1.0, // 100% of AI calls evaluated
 } as const;
 
-/** WebXR Spatial Knowledge Computing */
+/** 3D scene defaults */
 export const SPATIAL_CONFIG = {
   defaultFov: 75,
   nearPlane: 0.1,
@@ -130,7 +140,7 @@ export const SPATIAL_CONFIG = {
   enableHaptics: true,
 } as const;
 
-/** Cryptographic Proof of Mastery */
+/** Completion proof settings */
 export const PROOF_CONFIG = {
   issuerDomain: "https://mayuron.os",
   signatureAlgorithm: "SHA-256",

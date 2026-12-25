@@ -1,6 +1,6 @@
 "use client";
 
-import { Message } from "@/hooks/use-chat-stream";
+import type { Message } from "@/hooks/use-chat-stream";
 
 export interface StoredSession {
   id: string;
@@ -11,116 +11,129 @@ export interface StoredSession {
   createdAt: string;
 }
 
-const STORAGE_KEY = "mayuron_learning_sessions_v1";
-const ACTIVE_SESSION_KEY = "mayuron_active_session_id";
+const LOCAL_STORAGE_KEY = "mayuron_development_sessions_v2";
+let storageMode: "unknown" | "remote" | "local" = "unknown";
+
+function readLocalSessions(): StoredSession[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]") as StoredSession[];
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalSessions(sessions: StoredSession[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sessions));
+  window.dispatchEvent(new CustomEvent("mayuron:progress-updated"));
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    cache: "no-store",
+  });
+  const body = (await response.json().catch(() => ({}))) as T & { error?: string; mode?: string };
+  if (!response.ok) throw new Error(body.error || `Session request failed (${response.status}).`);
+  return body;
+}
 
 export const SessionStore = {
-  getSessions(): StoredSession[] {
-    if (typeof window === "undefined") return [];
+  async getSessions(): Promise<StoredSession[]> {
+    if (storageMode === "local") {
+      return readLocalSessions();
+    }
     try {
-      const data = localStorage.getItem(STORAGE_KEY);
-      return data ? JSON.parse(data) : [];
+      const body = await request<{ mode?: string; sessions: StoredSession[] }>("/api/sessions");
+      if (body.mode === "local") {
+        storageMode = "local";
+        return readLocalSessions();
+      }
+      storageMode = "remote";
+      return body.sessions;
     } catch {
-      return [];
+      storageMode = "local";
+      return readLocalSessions();
     }
   },
 
-  getSession(id: string): StoredSession | null {
-    const sessions = this.getSessions();
-    return sessions.find((s) => s.id === id) || null;
+  async getSession(id: string): Promise<StoredSession | null> {
+    return (await this.getSessions()).find((session) => session.id === id) || null;
   },
 
-  getActiveSessionId(): string | null {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(ACTIVE_SESSION_KEY);
-  },
-
-  setActiveSessionId(id: string | null) {
-    if (typeof window === "undefined") return;
-    if (id) {
-      localStorage.setItem(ACTIVE_SESSION_KEY, id);
-    } else {
-      localStorage.removeItem(ACTIVE_SESSION_KEY);
+  async createSession(title = "New session", topic = "General"): Promise<StoredSession> {
+    if (storageMode !== "local") {
+      try {
+        const body = await request<{ session: StoredSession }>("/api/sessions", {
+          method: "POST",
+          body: JSON.stringify({ title, topic }),
+        });
+        storageMode = "remote";
+        return body.session;
+      } catch {
+        storageMode = "local";
+      }
     }
-  },
 
-  createSession(title: string = "New Synthesis Session", topic: string = "General Exploration"): StoredSession {
-    const newSession: StoredSession = {
-      id: `ses-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    const now = new Date().toISOString();
+    const session: StoredSession = {
+      id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `sess-${Date.now()}`,
       title,
       topic,
-      messages: [
-        {
-          id: "welcome-msg",
-          role: "assistant",
-          content: `Welcome to the **Mayuron Studio**.\n\nThis is an intelligent, generative learning environment. Rather than plain text responses, the system generates **live interactive quizzes, flashcards, runnable code sandboxes, and visual flowcharts** directly in your session.\n\nChoose an exploration below or type any question to begin.`,
-        },
-      ],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
     };
-
-    const sessions = this.getSessions();
-    const updated = [newSession, ...sessions];
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      this.setActiveSessionId(newSession.id);
-    }
-
-    return newSession;
+    writeLocalSessions([session, ...readLocalSessions()]);
+    return session;
   },
 
-  saveSessionMessages(sessionId: string, messages: Message[], titleUpdate?: string): StoredSession | null {
-    const sessions = this.getSessions();
-    const index = sessions.findIndex((s) => s.id === sessionId);
-
-    // Auto-generate title from first user message if title is generic
-    let title = titleUpdate;
-    if (!title && messages.length > 1) {
-      const firstUserMsg = messages.find((m) => m.role === "user");
-      if (firstUserMsg && (index === -1 || sessions[index].title.startsWith("New Synthesis"))) {
-        title = firstUserMsg.content.slice(0, 36) + (firstUserMsg.content.length > 36 ? "..." : "");
+  async saveSessionMessages(
+    sessionId: string,
+    messages: Message[],
+    title = "New session",
+    topic = "General"
+  ): Promise<void> {
+    if (storageMode !== "local") {
+      try {
+        await request<{ saved: true }>("/api/sessions", {
+          method: "PUT",
+          body: JSON.stringify({ id: sessionId, title, topic, messages }),
+        });
+        window.dispatchEvent(new CustomEvent("mayuron:progress-updated"));
+        return;
+      } catch {
+        storageMode = "local";
       }
     }
 
-    if (index !== -1) {
-      const updatedSession: StoredSession = {
-        ...sessions[index],
-        title: title || sessions[index].title,
-        messages,
-        updatedAt: new Date().toISOString(),
-      };
-      sessions[index] = updatedSession;
-      if (typeof window !== "undefined") {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-      }
-      return updatedSession;
+    const sessions = readLocalSessions();
+    const index = sessions.findIndex((session) => session.id === sessionId);
+    const now = new Date().toISOString();
+    if (index >= 0) {
+      sessions[index] = { ...sessions[index], title, topic, messages, updatedAt: now };
+      writeLocalSessions(sessions);
     } else {
-      const newSession: StoredSession = {
-        id: sessionId,
-        title: title || "Learning Session",
-        topic: "Cognitive Synthesis",
-        messages,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      sessions.unshift(newSession);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-        this.setActiveSessionId(newSession.id);
-      }
-      return newSession;
+      writeLocalSessions([
+        { id: sessionId, title, topic, messages, createdAt: now, updatedAt: now },
+        ...sessions,
+      ]);
     }
   },
 
-  deleteSession(id: string): StoredSession[] {
-    const sessions = this.getSessions().filter((s) => s.id !== id);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-      if (this.getActiveSessionId() === id) {
-        this.setActiveSessionId(sessions[0]?.id || null);
+  async deleteSession(id: string): Promise<void> {
+    if (storageMode !== "local") {
+      try {
+        await request<{ deleted: true }>(`/api/sessions?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+        window.dispatchEvent(new CustomEvent("mayuron:progress-updated"));
+        return;
+      } catch {
+        storageMode = "local";
       }
     }
-    return sessions;
+    writeLocalSessions(readLocalSessions().filter((session) => session.id !== id));
   },
 };

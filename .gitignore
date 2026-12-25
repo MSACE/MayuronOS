@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# private study guides & personal architect notes (local only)
+docs/ARCHITECT_QUESTIONS_AND_DOUBTS.md
+docs/*.private.md
+*.private.md

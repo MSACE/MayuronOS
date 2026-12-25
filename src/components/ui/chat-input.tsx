@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
-import { ArrowUp, Square, Mic, Paperclip, Sparkles, Cpu } from "lucide-react";
+import { useRef, useEffect } from "react";
+import { ArrowUp, Square, Mic } from "lucide-react";
 
 interface ChatInputProps {
   input: string;
@@ -10,6 +10,8 @@ interface ChatInputProps {
   isLoading: boolean;
   stop?: () => void;
   placeholder?: string;
+  onVoiceToggle?: () => void;
+  isListening?: boolean;
 }
 
 export function ChatInput({
@@ -18,11 +20,11 @@ export function ChatInput({
   handleSubmit,
   isLoading,
   stop,
-  placeholder = "⌘ Ask • Generate • Simulate • Learn • Visualize",
+  placeholder = "Ask a technical question…",
+  onVoiceToggle,
+  isListening = false,
 }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [activeModel, setActiveModel] = useState<"gemini" | "groq">("gemini");
-  const [activeAgent, setActiveAgent] = useState<"tutor" | "architect">("tutor");
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -45,76 +47,61 @@ export function ChatInput({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="relative flex w-full flex-col rounded-[28px] sm:rounded-full bg-white/[0.04] p-2 sm:p-2.5 shadow-[0_10px_40px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.06)] backdrop-blur-2xl transition-all focus-within:bg-white/[0.06] focus-within:shadow-[0_15px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.1)] border border-white/[0.04]"
-    >
-      <div className="flex w-full items-center gap-2 px-2">
-        {/* Left Attachment Button */}
-        <button
-          type="button"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-all active:scale-95"
-          title="Attach context or code"
-        >
-          <Paperclip className="size-4" />
-        </button>
+    <div className="flex flex-col items-center w-full gap-4">
+      <form
+        onSubmit={handleSubmit}
+        className="relative flex w-full flex-col bg-transparent py-2 border-b border-white/15 focus-within:border-white/60 transition-all"
+      >
+        <div className="flex w-full items-center gap-3 px-1">
+          {/* Center Input Textarea */}
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={input}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            disabled={isLoading}
+            className="flex-1 resize-none bg-transparent py-2 font-bricolage text-[16.5px] sm:text-[18px] font-normal leading-relaxed text-white placeholder:text-zinc-500 placeholder:font-normal focus:outline-none disabled:opacity-50 max-h-40"
+          />
 
-        {/* Center Input Textarea */}
-        <textarea
-          ref={textareaRef}
-          rows={1}
-          value={input}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={isLoading}
-          className="flex-1 resize-none bg-transparent py-2.5 px-2 text-[16px] font-medium leading-normal text-white placeholder:text-zinc-500 placeholder:font-normal focus:outline-none disabled:opacity-50 max-h-40"
-        />
+          <div className="flex items-center gap-3 shrink-0">
+            {onVoiceToggle && (
+              <button
+                type="button"
+                onClick={onVoiceToggle}
+                className={`grid size-8 place-items-center transition-colors ${
+                  isListening ? "text-[#E60000] animate-pulse" : "text-zinc-500 hover:text-white"
+                }`}
+                title={isListening ? "Stop voice input" : "Start voice input"}
+              >
+                <Mic className="size-4" />
+              </button>
+            )}
 
-        {/* Right Tools (Agent / Model Selector & Voice & Send) */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Quick Model Selector Pill */}
-          <button
-            type="button"
-            onClick={() => setActiveModel(activeModel === "gemini" ? "groq" : "gemini")}
-            className="hidden sm:inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1.5 text-[11px] font-mono text-zinc-300 hover:bg-white/[0.1] hover:text-white transition-all"
-            title="Toggle Model Route"
-          >
-            <Cpu className="size-3 text-cyan-400" />
-            <span>{activeModel === "gemini" ? "Gemini 2.5" : "Groq LPU"}</span>
-          </button>
-
-          {/* Voice Input Button */}
-          <button
-            type="button"
-            className="grid size-9 place-items-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-all active:scale-95"
-            title="Voice Stream"
-          >
-            <Mic className="size-4" />
-          </button>
-
-          {/* Floating Action Send Button */}
-          {isLoading ? (
-            <button
-              type="button"
-              onClick={stop}
-              aria-label="Stop generation"
-              className="grid size-9 place-items-center rounded-full bg-red-950/80 border border-red-800/60 text-red-200 hover:bg-red-900 transition-all active:scale-95 shadow-md"
-            >
-              <Square className="size-3.5 fill-current" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label="Send command"
-              className="grid size-9 place-items-center rounded-full bg-white text-black transition-all hover:bg-zinc-200 disabled:opacity-30 disabled:hover:bg-white active:scale-95 shadow-lg shadow-white/10"
-            >
-              <ArrowUp className="size-4 stroke-[2.5]" />
-            </button>
-          )}
+            {/* Floating Action Send Button */}
+            {isLoading ? (
+              <button
+                type="button"
+                onClick={stop}
+                aria-label="Stop generation"
+                className="grid size-8 place-items-center text-white hover:text-zinc-300 transition-colors active:scale-95"
+              >
+                <Square className="size-3.5 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                aria-label="Send message"
+                className="grid size-8 place-items-center text-white disabled:opacity-20 hover:scale-110 active:scale-95 transition-all"
+              >
+                <ArrowUp className="size-4.5 stroke-[2.5]" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

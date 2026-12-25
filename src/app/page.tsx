@@ -1,247 +1,191 @@
-'use client'
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import {
+  NeuralGatewaySymbol,
+  SpacedMemoryCrystalSymbol,
+  TypeGuardShieldSymbol,
+} from "@/components/ui/custom-symbols";
+import { CapabilityTabs, type Capability } from "@/components/home/capability-tabs";
+import { HeroGlobe } from "@/components/home/hero-globe";
 
-import { useState } from 'react'
-import Link from 'next/link'
-import { ArrowUpRight, Check, Layers3, Play, Sparkles } from 'lucide-react'
-import { BrandLogo } from '@/components/ui/brand-logo'
+const navigation = [
+  { label: "Studio", href: "/learn" },
+  { label: "Visualize", href: "/visualize" },
+  { label: "Design Review", href: "/swarm" },
+  { label: "Progress", href: "/analytics" },
+];
 
-const modes = [
+const capabilities: Capability[] = [
   {
-    label: 'Synthesis',
-    title: 'Turn ideas into working systems.',
-    body: 'Describe the outcome. Mayuron maps the intent, assembles the right tools, and gives your team a clear place to begin.',
+    label: "Ask and explore",
+    title: "Turn a question into something you can work with.",
+    body: "Move from explanation to understanding with runnable sandboxes, system diagrams, active-recall flashcards, and focused quizzes.",
+    href: "/learn",
   },
   {
-    label: 'Analysis',
-    title: 'See the signal, not the noise.',
-    body: 'Bring context together across projects, decisions, and data. Every answer stays grounded in the work that produced it.',
+    label: "Review a decision",
+    title: "See the trade-offs before you commit to a design.",
+    body: "Compare performance, reliability, security, and delivery trade-offs before a design becomes expensive to change.",
+    href: "/swarm",
   },
   {
-    label: 'Archive',
-    title: 'Make institutional knowledge useful.',
-    body: 'Capture the reasoning behind the work, so the next decision starts with momentum instead of a blank page.',
+    label: "See how it works",
+    title: "Follow a concept through an interactive 3D model.",
+    body: "Inspect services, databases, queues, and their runtime relationships through an interactive 3D model built for comprehension.",
+    href: "/visualize",
   },
-]
+  {
+    label: "Remember it",
+    title: "Return to a concept before you forget it.",
+    body: "Turn useful explanations into short recall prompts and schedule the next review from your answers.",
+    href: "/learn",
+  },
+];
+
+const principles = [
+  {
+    title: "The right format for the question",
+    body: "Use an explanation, code example, visual model, or quiz according to what the concept needs.",
+    icon: NeuralGatewaySymbol,
+    accent: "text-[#49F112]",
+  },
+  {
+    title: "Practice based on recall",
+    body: "Spaced repetition turns useful explanations into a review plan that follows your actual recall performance.",
+    icon: SpacedMemoryCrystalSymbol,
+    accent: "text-[#A855F7]",
+  },
+  {
+    title: "Interactive answers that stay usable",
+    body: "Each lesson component is checked before it renders, so generated material remains predictable and accessible.",
+    icon: TypeGuardShieldSymbol,
+    accent: "text-[#00C3FF]",
+  },
+];
 
 export default function Page() {
-  const [activeMode, setActiveMode] = useState(0)
-
   return (
-    <main className="min-h-screen overflow-hidden bg-[#000000] text-white selection:bg-white selection:text-black">
-      {/* ─── Header ────────────────────────────────────────────── */}
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-12 bg-[#000000]/80 backdrop-blur-2xl">
-        <BrandLogo size="md" />
+    <main className="min-h-screen overflow-hidden bg-[#030305] text-white selection:bg-[#49F112] selection:text-black">
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black">
+        Skip to content
+      </a>
 
-        <nav className="hidden items-center gap-8 font-sans text-[13px] font-medium text-zinc-400 md:flex">
-          <a href="#system" className="transition-colors duration-150 hover:text-white">
-            System
-          </a>
-          <a href="#principles" className="transition-colors duration-150 hover:text-white">
-            Principles
-          </a>
-          <a href="#contact" className="transition-colors duration-150 hover:text-white">
-            Contact
-          </a>
-        </nav>
+      <header className="sticky top-0 z-40 border-b border-white/6 bg-[#030305]/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-6 lg:px-12">
+          <BrandLogo size="md" />
 
-        <Link
-          href="/learn"
-          className="flex items-center gap-1.5 font-sans text-[13px] font-semibold text-white transition-opacity hover:opacity-80"
-        >
-          <span>Open Studio</span>
-          <ArrowUpRight className="size-3.5 stroke-[2]" />
-        </Link>
+          <nav className="hidden items-center gap-7 text-[13px] font-medium text-zinc-400 md:flex" aria-label="Primary navigation">
+            {navigation.map((item) => (
+              <Link key={item.href} href={item.href} className="transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <Link href="/learn" className="group flex items-center gap-1.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-80">
+              <span className="hidden sm:inline">Open Studio</span>
+              <span className="sm:hidden">Studio</span>
+              <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          </div>
+        </div>
       </header>
 
-      {/* ─── Hero Section (32px Radius Glass Hero Panel) ────────── */}
-      <section
-        id="top"
-        className="mx-auto grid max-w-7xl gap-16 px-6 pb-24 pt-16 lg:grid-cols-[0.88fr_1.12fr] lg:items-end lg:px-12 lg:pb-32 lg:pt-24"
-      >
-        <div className="max-w-xl">
-          <h1 className="font-heading text-balance text-5xl sm:text-6xl lg:text-[72px] font-bold leading-[1.04] text-white tracking-tight">
-            Make space for better thinking.
-          </h1>
+      <div id="content">
+        <section className="relative mx-auto max-w-7xl px-5 pb-20 pt-14 sm:px-6 sm:pt-18 lg:px-12 lg:pb-28 lg:pt-20">
+          <div className="pointer-events-none absolute -left-48 top-16 size-96 rounded-full bg-[#49F112]/5 blur-3xl" />
+          <div className="grid items-center gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="relative z-10 max-w-xl">
+              <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[72px]">
+                Learn complex systems by working with them.
+              </h1>
+              <p className="mt-7 max-w-lg text-pretty text-[16px] leading-[1.75] text-zinc-400">
+                MayuronOS turns software architecture into an active workspace—combining guided reasoning, runnable code, spatial diagrams, and memory practice.
+              </p>
 
-          <p className="mt-8 max-w-md text-pretty font-sans text-[15px] font-normal leading-[1.7] text-zinc-400">
-            Mayuron is a calm, intelligent workspace for teams doing consequential work. Less interface. More signal.
-          </p>
-
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link
-              href="/learn"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 font-sans text-[14px] font-semibold text-black transition-all hover:bg-zinc-200 hover:-translate-y-0.5 active:scale-95 shadow-xl shadow-white/10"
-            >
-              <span>Explore Mayuron</span>
-              <ArrowUpRight className="size-4 stroke-[2.5]" />
-            </Link>
-            <span className="font-mono text-[12px] font-medium text-zinc-500">
-              Built for teams of 5–500
-            </span>
-          </div>
-        </div>
-
-        {/* Hero Card with 32px Radius & Soft Glassmorphism */}
-        <div className="genui-panel relative min-h-[440px] overflow-hidden rounded-[32px] p-7 sm:min-h-[500px] lg:min-h-[540px]">
-          <div className="flex items-center justify-between pb-4 font-mono text-[11px] uppercase tracking-wider text-zinc-500 border-b border-white/[0.04]">
-            <span>Mayuron / workspace</span>
-            <span className="flex items-center gap-1.5 text-zinc-300">
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live environment</span>
-            </span>
-          </div>
-
-          <div className="absolute inset-x-8 bottom-8 top-20 rounded-[28px] bg-white/[0.03] p-7 shadow-2xl flex flex-col justify-between border border-white/[0.02]">
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.04]">
-              <span className="font-heading text-[15px] font-semibold text-white">Q3 product direction</span>
-              <div className="genui-badge text-zinc-300 text-[10px] py-1 px-3">
-                ● SYNTHESIZING
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link href="/learn" className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[14px] font-semibold text-black shadow-xl shadow-white/10 transition-transform hover:-translate-y-0.5 active:scale-95">
+                  Start learning
+                  <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Link>
+                <Link href="/visualize" className="inline-flex h-12 items-center rounded-full border border-white/10 bg-white/5 px-6 text-[14px] font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white">
+                  Explore in 3D
+                </Link>
               </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-mono text-zinc-500">
+                <span className="uppercase tracking-wider">Jump in:</span>
+                <Link href="/learn?q=Teach%20me%20Agentic%20RAG%20and%20tool-calling%20loops%20with%20a%20concept-diagram" className="text-zinc-300 hover:text-[#49F112] transition-colors">
+                  Agentic RAG
+                </Link>
+                <Link href="/learn?q=Teach%20Redis%20data%20structures%20and%20memory%20encodings%20with%20an%20interactive%20redis%20code-sandbox" className="text-zinc-300 hover:text-[#00C3FF] transition-colors">
+                  Redis CLI Lab
+                </Link>
+                <Link href="/learn?q=Teach%20the%20JavaScript%20event%20loop%20with%20a%20runnable%20JavaScript%20code-sandbox" className="text-zinc-300 hover:text-white transition-colors">
+                  JS Event Loop
+                </Link>
+                <Link href="/learn?q=Quiz%20me%20on%20Raft%20consensus%20and%20leader%20election" className="text-zinc-300 hover:text-[#FFE600] transition-colors">
+                  Raft Quiz
+                </Link>
+              </div>
+
             </div>
 
-            <div className="grid gap-6 pt-5 sm:grid-cols-[1fr_0.85fr]">
-              <div className="space-y-3">
-                <div className="h-1.5 w-2/3 rounded-full bg-white/20" />
-                <div className="h-1.5 w-full rounded-full bg-white/20" />
-                <div className="h-1.5 w-5/6 rounded-full bg-white/20" />
-                <div className="mt-8 rounded-[20px] bg-white/[0.03] p-5 border border-white/[0.02]">
-                  <div className="mb-2.5 flex items-center gap-2 font-heading text-[13px] font-semibold text-white">
-                    <Sparkles className="size-3.5 text-cyan-400" /> Working thesis
+            <HeroGlobe />
+          </div>
+        </section>
+
+        <section id="system" className="border-y border-white/6 bg-white/[0.018] py-20 lg:py-24">
+          <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.4fr_1fr] lg:gap-16 lg:px-12">
+            <div>
+              <p className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Core capabilities</p>
+              <h2 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
+                One workspace.<br />Four ways to understand.
+              </h2>
+            </div>
+            <CapabilityTabs capabilities={capabilities} />
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:px-12 lg:py-28">
+          <div className="mb-12 max-w-2xl">
+            <p className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">How it helps</p>
+            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">A practical way to learn technical work.</h2>
+          </div>
+          <div className="grid gap-px overflow-hidden rounded-3xl border border-white/8 bg-white/8 md:grid-cols-3">
+            {principles.map((principle, index) => {
+              const Icon = principle.icon;
+              return (
+                <article key={principle.title} className="group bg-[#07070a] p-7 transition-colors hover:bg-[#0c0c12] sm:p-8">
+                  <div className="flex items-center justify-between">
+                    <div className={`grid size-11 place-items-center rounded-2xl border border-white/8 bg-white/4 ${principle.accent}`}>
+                      <Icon className="size-5" />
+                    </div>
+                    <span className="font-mono text-[10px] text-zinc-600">0{index + 1}</span>
                   </div>
-                  <p className="font-sans text-[14px] leading-relaxed text-zinc-400">
-                    The strongest opportunity is not another feature. It is a clearer decision surface.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-[22px] bg-[#000000]/70 p-5 flex flex-col justify-between border border-white/[0.02]">
-                <div className="mb-4 flex items-center justify-between font-mono text-[11px] font-medium text-zinc-400">
-                  <span>Signal map</span>
-                  <Layers3 className="size-4 text-zinc-400" />
-                </div>
-                <div className="flex h-32 items-center justify-center my-2">
-                  <div className="relative size-28 rounded-full border border-white/20 flex items-center justify-center">
-                    <div className="size-14 rounded-full bg-cyan-400/10 blur-xs" />
-                    <div className="absolute size-10 rounded-full bg-gradient-to-tr from-cyan-400/40 to-blue-500/40" />
-                    <span className="absolute -right-4 top-2 font-mono text-[9px] text-zinc-500">context</span>
-                    <span className="absolute -left-4 bottom-2 font-mono text-[9px] text-zinc-500">intent</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+                  <h3 className="mt-8 text-xl font-semibold tracking-tight text-white">{principle.title}</h3>
+                  <p className="mt-3 text-[15px] leading-relaxed text-zinc-400">{principle.body}</p>
+                </article>
+              );
+            })}
           </div>
+        </section>
+      </div>
+
+      <footer className="border-t border-white/6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-12 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-12">
+          <div>
+            <p className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Build understanding, not just answers.</p>
+            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-zinc-400">Open the studio and turn your next technical question into something you can inspect, run, and remember.</p>
+          </div>
+          <Link href="/learn" className="group inline-flex h-12 w-fit items-center gap-2 rounded-full bg-[#49F112] px-7 text-[14px] font-semibold text-black transition-transform hover:-translate-y-0.5 active:scale-95">
+            Launch workspace
+            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </Link>
         </div>
-      </section>
-
-      {/* ─── System Modes Section ──────────────────────────────── */}
-      <section id="system" className="py-20 bg-white/[0.015] border-y border-white/[0.03]">
-        <div className="mx-auto grid max-w-7xl gap-16 px-6 lg:grid-cols-[0.42fr_1fr] lg:px-12">
-          <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-4 block">
-              One system, many ways in
-            </p>
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-white leading-tight">
-              The work stays human. <br />
-              The surface gets smarter.
-            </h2>
-          </div>
-
-          <div>
-            <div className="flex flex-wrap gap-2.5 pb-6 border-b border-white/[0.04]">
-              {modes.map((mode, index) => (
-                <button
-                  key={mode.label}
-                  onClick={() => setActiveMode(index)}
-                  className={`rounded-full px-5 py-2.5 font-sans text-[13px] font-medium transition-all ${
-                    activeMode === index
-                      ? 'bg-white text-black font-semibold shadow-lg'
-                      : 'bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-white'
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid gap-8 pt-8 sm:grid-cols-[1fr_auto] sm:items-end">
-              <div>
-                <h3 className="font-heading max-w-lg text-2xl sm:text-3xl font-semibold tracking-tight text-white leading-tight">
-                  {modes[activeMode].title}
-                </h3>
-                <p className="mt-4 max-w-lg font-sans text-[15px] font-normal leading-relaxed text-zinc-400">
-                  {modes[activeMode].body}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                aria-label="Play presentation"
-                className="flex size-18 sm:size-20 items-center justify-center rounded-full bg-white text-black hover:scale-105 active:scale-95 transition-all shadow-xl group"
-              >
-                <Play className="ml-1 size-5 fill-current" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Principles Section ────────────────────────────────── */}
-      <section id="principles" className="mx-auto max-w-7xl px-6 py-24 lg:px-12 lg:py-32">
-        <div className="grid gap-12 border-b border-white/[0.04] pb-20 md:grid-cols-3">
-          <div>
-            <div className="grid size-10 place-items-center rounded-2xl bg-white/[0.06] text-white mb-6">
-              <Check className="size-5 stroke-[2.5]" />
-            </div>
-            <h3 className="font-heading text-[20px] font-semibold tracking-tight text-white">Quiet by default</h3>
-            <p className="mt-3 font-sans text-[15px] leading-relaxed text-zinc-400">
-              A considered interface that makes room for the hard parts of the work.
-            </p>
-          </div>
-
-          <div>
-            <div className="grid size-10 place-items-center rounded-2xl bg-white/[0.06] text-white mb-6">
-              <Check className="size-5 stroke-[2.5]" />
-            </div>
-            <h3 className="font-heading text-[20px] font-semibold tracking-tight text-white">Context, connected</h3>
-            <p className="mt-3 font-sans text-[15px] leading-relaxed text-zinc-400">
-              Your documents, decisions, and discussions stay close without becoming clutter.
-            </p>
-          </div>
-
-          <div>
-            <div className="grid size-10 place-items-center rounded-2xl bg-white/[0.06] text-white mb-6">
-              <Check className="size-5 stroke-[2.5]" />
-            </div>
-            <h3 className="font-heading text-[20px] font-semibold tracking-tight text-white">Built for trust</h3>
-            <p className="mt-3 font-sans text-[15px] leading-relaxed text-zinc-400">
-              Transparent reasoning, clear permissions, and a system your team can understand.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Footer ────────────────────────────────────────────── */}
-      <footer
-        id="contact"
-        className="mx-auto flex max-w-7xl flex-col gap-10 px-6 pb-16 pt-4 lg:flex-row lg:items-end lg:justify-between lg:px-12"
-      >
-        <div>
-          <p className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
-            Build with more clarity.
-          </p>
-          <p className="mt-3 font-sans text-[15px] text-zinc-400">
-            Mayuron is opening a limited number of teams this quarter.
-          </p>
-        </div>
-
-        <a
-          href="mailto:hello@mayuron.systems"
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.08] px-7 font-sans text-[14px] font-medium text-white transition-all hover:bg-white/[0.14] active:scale-95 shadow-md"
-        >
-          <span>hello@mayuron.systems</span>
-          <ArrowUpRight className="size-4 stroke-[2]" />
-        </a>
       </footer>
     </main>
-  )
+  );
 }

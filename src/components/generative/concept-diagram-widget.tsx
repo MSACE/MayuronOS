@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Sparkles } from "lucide-react";
-import { NeuralNetworkIcon } from "@/components/ui/genui-icons";
+import { ChevronRight } from "lucide-react";
+import {
+  NeuralGatewaySymbol,
+  StreamingFluxSymbol,
+  VectorMatrixSymbol,
+  TypeGuardShieldSymbol,
+} from "@/components/ui/custom-symbols";
 
 export interface DiagramNode {
   id: string;
@@ -29,21 +34,21 @@ export function ConceptDiagramWidget({
   const activeNode = nodes[selectedNodeIndex];
 
   return (
-    <div className="w-full rounded-[28px] bg-white/[0.035] p-7 shadow-[0_10px_40px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.06)] backdrop-blur-xl border border-white/[0.03]">
+    <div className="w-full pt-4 pb-6 border-b border-white/[0.08]">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 mb-6 border-b border-white/[0.04]">
-        <div className="flex items-center gap-3">
-          <NeuralNetworkIcon className="size-6" />
-          <span className="font-heading text-[15px] font-semibold text-white">{title}</span>
+      <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.06]">
+        <div className="flex items-center gap-2.5">
+          <span className="nothing-dot-red" />
+          <span className="font-ndot text-[15px] font-bold text-white uppercase tracking-wider">{title}</span>
         </div>
 
-        <div className="genui-badge text-zinc-300">
-          Step {selectedNodeIndex + 1} of {nodes.length}
+        <div className="font-mono text-[10px] text-zinc-400">
+          [ STAGE 0{selectedNodeIndex + 1} // 0{nodes.length} ]
         </div>
       </div>
 
-      {/* Nodes Flow Line */}
-      <div className="flex flex-wrap items-center gap-2.5 py-2">
+      {/* Nodes Fluid Flow Line */}
+      <div className="flex flex-wrap items-center gap-2 py-2">
         {nodes.map((node, idx) => {
           const isSelected = idx === selectedNodeIndex;
 
@@ -51,39 +56,41 @@ export function ConceptDiagramWidget({
             <div key={node.id} className="flex items-center gap-2">
               <button
                 onClick={() => setSelectedNodeIndex(idx)}
-                className={`flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-[13px] font-medium transition-all ${
+                className={`flex items-center gap-2 py-1.5 px-3 font-ndot text-[13px] transition-all border-b ${
                   isSelected
-                    ? "bg-white text-black font-semibold shadow-xl scale-105"
-                    : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] hover:text-white"
+                    ? "text-white font-bold border-white"
+                    : "text-zinc-400 hover:text-white border-transparent"
                 }`}
               >
-                <span className="font-mono text-[11px] opacity-60">0{idx + 1}</span>
+                <span className="font-mono text-[10px] opacity-60">0{idx + 1}</span>
                 <span>{node.label}</span>
               </button>
 
               {idx < nodes.length - 1 && (
-                <ChevronRight className="size-4 text-zinc-600 shrink-0" />
+                <ChevronRight className="size-3.5 text-zinc-600 shrink-0" />
               )}
             </div>
           );
         })}
       </div>
 
-      {/* Selected Node Details Box */}
+      {/* Selected Node Details (Fluidic Open Stream) */}
       {activeNode && (
-        <div className="mt-6 rounded-[22px] bg-white/[0.03] p-6 animate-in fade-in border border-white/[0.02]">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.04]">
-            <span className="flex items-center gap-2 font-heading font-semibold text-white text-[15px]">
-              <Sparkles className="size-4 text-amber-400" />
+        <div className="mt-4 pt-4 border-t border-white/[0.06] animate-in fade-in space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 font-ndot font-bold text-white text-[15px]">
+              <NeuralGatewaySymbol className="size-3.5 text-white" />
               <span>{activeNode.label}</span>
             </span>
             {activeNode.sublabel && (
-              <span className="font-mono text-[11px] text-zinc-500 uppercase tracking-wider">
+              <span className="font-mono text-[10px] text-zinc-400 bg-white/5 px-2 py-0.5 uppercase tracking-wider font-semibold border border-white/10">
                 {activeNode.sublabel}
               </span>
             )}
           </div>
-          <p className="font-sans text-[15px] font-normal leading-relaxed text-zinc-300">{activeNode.details}</p>
+          <p className="font-bricolage text-[16px] sm:text-[17px] font-normal leading-[1.75] text-zinc-200">
+            {activeNode.details}
+          </p>
         </div>
       )}
     </div>

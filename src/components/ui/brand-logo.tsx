@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState, useCallback } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface BrandLogoProps {
   size?: "sm" | "md" | "lg";
@@ -9,117 +10,217 @@ interface BrandLogoProps {
   showSubtitle?: boolean;
 }
 
-export function BrandLogo({ size = "md", href = "/", showSubtitle = false }: BrandLogoProps) {
-  const iconSizes = {
-    sm: "size-7",
-    md: "size-8.5",
-    lg: "size-10",
+export function BrandLogo({
+  size = "md",
+  href = "/",
+}: BrandLogoProps) {
+  const [isSwiping, setIsSwiping] = useState(false);
+
+  const iconDimensions = {
+    sm: { box: "size-7", svg: 28 },
+    md: { box: "size-9", svg: 36 },
+    lg: { box: "size-11", svg: 44 },
   };
 
   const textSizes = {
     sm: "text-[15px]",
     md: "text-[17px]",
-    lg: "text-[20px]",
+    lg: "text-[21px]",
   };
 
-  const content = (
-    <div className="group flex items-center gap-3 transition-all duration-300">
-      {/* ─── Iconic Modern "M" Neural Brandmark ─────────────────────── */}
-      <div
-        className={`relative ${iconSizes[size]} flex items-center justify-center transition-transform duration-500 group-hover:scale-105`}
-      >
-        {/* Soft Verde Mantis & Blu Cepheus Radial Halo */}
-        <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-[#49F112]/30 via-[#00C3FF]/25 to-[#A855F7]/20 blur-md opacity-75 group-hover:opacity-100 transition-opacity duration-500" />
+  const triggerFluidicSwipe = useCallback(() => {
+    setIsSwiping(true);
+    setTimeout(() => setIsSwiping(false), 900);
+  }, []);
 
-        {/* Floating Animated Geometric "M" Vector */}
-        <svg
-          viewBox="0 0 44 44"
+  const logoMarkup = (
+    <div
+      onClick={triggerFluidicSwipe}
+      className="group relative inline-flex items-center gap-3 cursor-pointer select-none py-0.5"
+    >
+      {/* ─── 🦚 Natural Photonic Peacock Feather Ocellus ─────────── */}
+      <div
+        className={`relative ${iconDimensions[size].box} flex items-center justify-center`}
+      >
+        {/* Optical Photonic Crystal Background Glow */}
+        <motion.div
+          animate={{
+            scale: isSwiping ? [1, 1.45, 1] : [1, 1.1, 1],
+            opacity: isSwiping ? [0.6, 0.95, 0.5] : 0.35,
+          }}
+          transition={{
+            duration: isSwiping ? 0.85 : 4,
+            ease: "easeInOut",
+            repeat: isSwiping ? 0 : Infinity,
+          }}
+          className="absolute -inset-2 rounded-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#00FFC2]/35 via-[#00C3FF]/20 to-transparent blur-md pointer-events-none"
+        />
+
+        {/* Fluidic SVG Feather Structure */}
+        <motion.svg
+          viewBox="0 0 48 48"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="relative size-full drop-shadow-[0_2px_14px_rgba(73,241,18,0.4)] animate-[float_4.5s_easeInOut_infinite]"
+          className="relative size-full overflow-visible drop-shadow-[0_0_12px_rgba(0,255,194,0.4)]"
+          animate={
+            isSwiping
+              ? {
+                  rotate: [0, -18, 14, -6, 0],
+                  scale: [1, 1.18, 0.94, 1.05, 1],
+                  skewX: [0, -10, 8, -3, 0],
+                }
+              : {
+                  rotate: [0, -2, 2, 0],
+                  scale: [1, 1.02, 1],
+                }
+          }
+          transition={
+            isSwiping
+              ? { duration: 0.85, ease: [0.34, 1.56, 0.64, 1] }
+              : { duration: 5, repeat: Infinity, ease: "easeInOut" }
+          }
         >
           <defs>
-            {/* Primary Chromatic Supercar Gradient */}
-            <linearGradient id="logoMGradientPrimary" x1="6" y1="36" x2="38" y2="8" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#00C3FF" />
-              <stop offset="50%" stopColor="#49F112" />
+            {/* Iridescent Barbule Gradient */}
+            <linearGradient id="ocellusIridescent" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFE600" />
+              <stop offset="25%" stopColor="#49F112" />
+              <stop offset="55%" stopColor="#00C3FF" />
+              <stop offset="85%" stopColor="#0051FF" />
               <stop offset="100%" stopColor="#A855F7" />
             </linearGradient>
 
-            {/* Inner Core Gradient */}
-            <linearGradient id="logoMInnerGradient" x1="14" y1="28" x2="30" y2="12" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#49F112" />
-              <stop offset="50%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#00C3FF" />
-            </linearGradient>
+            {/* Central Deep Ocellus Pupil Gradient */}
+            <radialGradient id="ocellusPupil" cx="24" cy="26" r="10" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="25%" stopColor="#00C3FF" />
+              <stop offset="55%" stopColor="#0038A8" />
+              <stop offset="85%" stopColor="#050510" />
+              <stop offset="100%" stopColor="#000000" />
+            </radialGradient>
 
-            {/* Subtle Glow Filter */}
-            <filter id="glowEffect" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="1.5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
+            {/* Outer Bronze Halo */}
+            <linearGradient id="bronzeHalo" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFE600" stopOpacity="0.8" />
+              <stop offset="50%" stopColor="#FF9900" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#49F112" stopOpacity="0.8" />
+            </linearGradient>
           </defs>
 
-          {/* ─── Layer 1: Outer Faceted "M" Structure ───────────────── */}
-          <path
-            d="M8 35V13.5C8 10.8 10.5 9 12.8 10.2L22 15.5L31.2 10.2C33.5 9 36 10.8 36 13.5V35"
-            stroke="url(#logoMGradientPrimary)"
-            strokeWidth="4.5"
+          {/* Lateral Fanning Barbules */}
+          <g>
+            <motion.path
+              d="M24 44C20 38 12 36 6 32M24 38C18 32 10 28 5 22M24 32C17 26 9 20 6 12M24 24C19 18 11 12 9 4"
+              stroke="url(#ocellusIridescent)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              animate={{
+                pathLength: isSwiping ? [0.6, 1, 0.9] : 1,
+                opacity: isSwiping ? [0.4, 1, 0.7] : 0.6,
+              }}
+              transition={{ duration: 0.6 }}
+            />
+
+            <motion.path
+              d="M24 44C28 38 36 36 42 32M24 38C30 32 38 28 43 22M24 32C31 26 39 20 42 12M24 24C29 18 37 12 39 4"
+              stroke="url(#ocellusIridescent)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              animate={{
+                pathLength: isSwiping ? [0.6, 1, 0.9] : 1,
+                opacity: isSwiping ? [0.4, 1, 0.7] : 0.6,
+              }}
+              transition={{ duration: 0.6 }}
+            />
+
+            {/* Central Rachis */}
+            <path
+              d="M24 46V10"
+              stroke="#FFFFFF"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeOpacity="0.85"
+            />
+          </g>
+
+          {/* Outer Bronze/Gold Ocellus Ring */}
+          <motion.ellipse
+            cx="24"
+            cy="24"
+            rx="14"
+            ry="16"
+            stroke="url(#bronzeHalo)"
+            strokeWidth="1.8"
             strokeLinecap="round"
-            strokeLinejoin="round"
+            animate={{
+              scale: isSwiping ? [1, 1.15, 1] : 1,
+              strokeWidth: isSwiping ? [1.8, 2.6, 1.8] : 1.8,
+            }}
+            transition={{ duration: 0.7 }}
           />
 
-          {/* ─── Layer 2: Inner Intersecting Chevron Wings ──────────── */}
-          <path
-            d="M14 26L22 20L30 26"
-            stroke="url(#logoMInnerGradient)"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            filter="url(#glowEffect)"
+          {/* Middle Emerald/Cyan Wave Ring */}
+          <motion.path
+            d="M13 24C13 17 18 12 24 12C30 12 35 17 35 24C35 30 29 34 24 34C19 34 13 30 13 24Z"
+            stroke="url(#ocellusIridescent)"
+            strokeWidth="2.2"
+            fill="url(#ocellusIridescent)"
+            fillOpacity={isSwiping ? 0.35 : 0.18}
+            animate={{
+              scale: isSwiping ? [1, 1.1, 0.95, 1] : 1,
+            }}
+            transition={{ duration: 0.8 }}
           />
 
-          {/* ─── Layer 3: Central Apex Kinetic Pulse Node ───────────── */}
-          <circle cx="22" cy="11.5" r="2.2" fill="#FFFFFF" />
-          <circle cx="22" cy="11.5" r="1.2" fill="#49F112" />
+          {/* Deep Optical Ocellus Pupil */}
+          <motion.circle
+            cx="24"
+            cy="24"
+            r="6.5"
+            fill="url(#ocellusPupil)"
+            animate={{
+              scale: isSwiping ? [1, 1.35, 0.9, 1] : [1, 1.05, 1],
+            }}
+            transition={{ duration: isSwiping ? 0.7 : 3, repeat: isSwiping ? 0 : Infinity }}
+          />
 
-          {/* ─── Layer 4: Base Anchor Nodes ─────────────────────────── */}
-          <circle cx="8" cy="35" r="1.5" fill="#00C3FF" />
-          <circle cx="36" cy="35" r="1.5" fill="#A855F7" />
-        </svg>
+          {/* Micro-Sparks */}
+          <circle cx="22" cy="22" r="1.4" fill="#FFFFFF" />
+          <circle cx="26" cy="25" r="0.7" fill="#00FFC2" />
+        </motion.svg>
+
+        {/* Shimmer Shockwave Ring */}
+        <AnimatePresence>
+          {isSwiping && (
+            <motion.div
+              initial={{ scale: 0, opacity: 1 }}
+              animate={{ scale: 2.8, opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="absolute size-6 rounded-full border-2 border-[#00FFC2] shadow-[0_0_20px_#00FFC2] pointer-events-none"
+            />
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* ─── Exact Format Case: MayuronOS Wordmark ─────────────────── */}
-      <div className="flex flex-col">
-        <div className="flex items-baseline gap-0.5">
-          <span
-            className={`font-logo ${textSizes[size]} font-bold tracking-[-0.03em] text-white transition-colors duration-200 group-hover:text-zinc-100`}
-          >
-            Mayuron
-          </span>
-          <span
-            className={`font-heading ${textSizes[size]} font-extrabold tracking-[-0.02em] bg-clip-text text-transparent bg-gradient-to-r from-[#49F112] via-[#00C3FF] to-[#A855F7] drop-shadow-[0_0_14px_rgba(73,241,18,0.45)]`}
-          >
-            OS
-          </span>
-        </div>
-
-        {showSubtitle && (
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-zinc-400 -mt-0.5 font-medium">
-            Cognitive Operating System
-          </span>
-        )}
+      {/* ─── Minimalist Architectural Wordmark ──────────────────── */}
+      <div className="flex items-center">
+        <span
+          className={`font-heading ${textSizes[size]} font-bold tracking-[-0.03em] text-white transition-all duration-300 group-hover:text-zinc-100`}
+        >
+          Mayuron
+        </span>
       </div>
     </div>
   );
 
   if (href) {
     return (
-      <Link href={href} aria-label="MayuronOS Home" className="focus:outline-none">
-        {content}
+      <Link href={href} className="inline-flex items-center">
+        {logoMarkup}
       </Link>
     );
   }
 
-  return content;
+  return logoMarkup;
 }
