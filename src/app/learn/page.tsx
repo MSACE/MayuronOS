@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useChatStream } from "@/hooks/use-chat-stream";
 import { useVoiceInteraction } from "@/hooks/use-voice-interaction";
-import { ArrowLeft, ArrowUpRight, History, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Download, History, Plus, RotateCcw } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import { ChatInput } from "@/components/ui/chat-input";
@@ -148,6 +148,7 @@ function LearnWorkspace() {
   const [outputMode, setOutputMode] = useState<OutputMode>("auto");
   const [selectedCategory, setSelectedCategory] = useState<TrackCategory>("All");
   const [dueCount, setDueCount] = useState(0);
+  const [exported, setExported] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const handledQueryRef = useRef<string | null>(null);
 
@@ -279,6 +280,50 @@ function LearnWorkspace() {
     append({ role: "user", content: promptText }, { difficultyModifier: buildDifficultyModifier() });
   };
 
+  const handleExportMarkdown = () => {
+    if (messages.length === 0) return;
+    const firstQuestion = messages.find((m) => m.role === "user")?.content || "study-notes";
+    const slug = firstQuestion
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 48) || "mayuron-notes";
+
+    const lines: string[] = [
+      `# MayuronOS Study Notes`,
+      ``,
+      `- **Topic**: ${firstQuestion.slice(0, 100)}`,
+      `- **Depth**: ${depth}`,
+      `- **Exported**: ${new Date().toISOString()}`,
+      ``,
+      `---`,
+      ``,
+    ];
+
+    messages.forEach((msg) => {
+      lines.push(msg.role === "user" ? `## Question` : `### Mayuron`);
+      lines.push(``);
+      if (msg.content) lines.push(msg.content);
+      if (msg.generativePayload?.componentType) {
+        lines.push(``);
+        lines.push(`> Interactive module: \`${msg.generativePayload.componentType}\``);
+      }
+      lines.push(``);
+    });
+
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${slug}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setExported(true);
+    window.setTimeout(() => setExported(false), 2000);
+  };
+
   const hasMessages = messages.length > 0;
   const visibleTracks =
     selectedCategory === "All"
@@ -367,6 +412,17 @@ function LearnWorkspace() {
             <SwarmConsensusSymbol className="size-3.5" />
             <span className="hidden sm:inline">Review</span>
           </Link>
+
+          {hasMessages && !isLoading && (
+            <button
+              onClick={handleExportMarkdown}
+              className="flex items-center gap-1 font-ndot text-[13px] text-zinc-400 hover:text-white transition-colors"
+              title="Export session as Markdown notes (.md)"
+            >
+              {exported ? <Check className="size-3.5 text-[#49F112]" /> : <Download className="size-3.5" />}
+              <span className="hidden sm:inline">{exported ? "Exported" : "Export"}</span>
+            </button>
+          )}
 
           <button
             onClick={handleNewSession}
